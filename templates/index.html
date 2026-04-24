@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Groundwater & Crop Stress Dashboard</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+body {
+  margin: 0;
+  background: #111418;
+  color: #f2f2f2;
+  font-family: Arial, sans-serif;
+}
+
+.header {
+  background: linear-gradient(90deg, #1c3554, #254d7a);
+  padding: 18px;
+  text-align: center;
+  font-size: 34px;
+  font-weight: bold;
+}
+
+.container {
+  display: grid;
+  grid-template-columns: 300px 1fr 1fr 340px;
+  grid-template-areas:
+    "left map1 map2 right"
+    "left map3 map3 right";
+  gap: 14px;
+  padding: 14px;
+  align-items: start;
+}
+
+.card {
+  background: #1b2128;
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+
+.left-column {
+  grid-area: left;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.right-column {
+  grid-area: right;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.map1-card { grid-area: map1; }
+.map2-card { grid-area: map2; }
+.map3-card { grid-area: map3; }
+
+.card h3 {
+  margin: 0 0 12px 0;
+  font-size: 22px;
+}
+
+.map {
+  height: 300px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f5f5f5;
+}
+
+#map3 {
+  height: 360px;
+  background: white;
+}
+
+.zone-box {
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.critical { background: #d9534f; }
+.moderate { background: #f0ad4e; color: black; }
+.safe { background: #5cb85c; }
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+
+.legend-color {
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  border-radius: 3px;
+}
+
+select {
+  width: 100%;
+  padding: 7px;
+  background: #0f1318;
+  color: white;
+  border: 1px solid #444;
+  border-radius: 6px;
+}
+
+.about-area {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid #3a424d;
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+.description-text,
+.info-text {
+  line-height: 1.8;
+  font-size: 15px;
+}
+
+.info-chip {
+  display: inline-block;
+  background: #2a3440;
+  color: #f2f2f2;
+  padding: 6px 10px;
+  border-radius: 16px;
+  margin: 4px 6px 4px 0;
+  font-size: 13px;
+}
+
+@media (max-width: 1350px) {
+  .container {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "left"
+      "map1"
+      "map2"
+      "map3"
+      "right";
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+  Groundwater & Crop Stress Dashboard
+</div>
+
+<div class="container">
+
+  <div class="left-column">
+
+    <div class="card">
+      <h3>Year</h3>
+      <select id="yearSelect">
+        <option value="2021-2022">2021-2022</option>
+        <option value="2022-2023">2022-2023</option>
+        <option value="2023-2024" selected>2023-2024</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h3>Factor</h3>
+      <select id="factorSelect">
+        <option value="analysis" selected>Cross Analysis</option>
+        <option value="cropstress">Crop Stress</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h3>Zones</h3>
+      <div class="zone-box critical">Critical Zone</div>
+      <div class="zone-box moderate">Moderate Zone</div>
+      <div class="zone-box safe">Safe Zone</div>
+    </div>
+
+    <div class="card">
+      <h3>Legend / About Area</h3>
+
+      <div class="legend-item">
+        <div class="legend-color" style="background:#ff6a00;"></div>
+        Poor to Low
+      </div>
+
+      <div class="legend-item">
+        <div class="legend-color" style="background:#ffff00;"></div>
+        Moderate Crop Stress
+      </div>
+
+      <div class="legend-item">
+        <div class="legend-color" style="background:#7fff00;"></div>
+        Moderate to Good
+      </div>
+
+      <div class="legend-item">
+        <div class="legend-color" style="background:#ff2a2a;"></div>
+        High Stress
+      </div>
+
+      <div class="about-area">
+        <strong>Study Area:</strong> Pravara Sub-basin<br>
+        <strong>Basin:</strong> Godavari Basin<br>
+        <strong>State:</strong> Maharashtra
+      </div>
+    </div>
+
+  </div>
+
+  <div class="card map1-card">
+    <h3 id="map1Title">Ground Water Potential Zones</h3>
+    <div id="map1" class="map"></div>
+  </div>
+
+  <div class="card map2-card">
+    <h3 id="map2Title">Crop Stress Map</h3>
+    <div id="map2" class="map"></div>
+  </div>
+
+  <div class="card map3-card">
+    <h3 id="map3Title">Cross Analysis of Groundwater and Crops</h3>
+    <div id="map3" class="map"></div>
+  </div>
+
+  <div class="right-column">
+
+    <div class="card">
+      <h3>Description</h3>
+      <div class="description-text">
+        <p>
+          This dashboard shows the relationship between <b>groundwater potential</b>
+          and <b>crop stress</b>.
+        </p>
+        <p>
+          Use the factor dropdown to compare crop stress maps for all three years or view yearly cross-analysis.
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Other Information</h3>
+      <div class="info-text">
+        <p><strong>Major Crops:</strong></p>
+        <div class="info-chip">Sugarcane</div>
+        <div class="info-chip">Wheat</div>
+        <div class="info-chip">Paddy</div>
+
+        <p style="margin-top:12px;">
+          The cross-analysis map combines groundwater potential and crop stress for the selected year.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const geoserverBase = "http://localhost:8080/geoserver";
+const wmsUrl = `${geoserverBase}/Groundwater/wms`;
+
+const layers = {
+  aquifer: "Groundwater:gwzonefin",
+
+  crop: {
+    "2021-2022": "Groundwater:cropstress2122",
+    "2022-2023": "Groundwater:cropstress2223",
+    "2023-2024": "Groundwater:cropstress2324"
+  },
+
+  linked: {
+    "2021-2022": "Groundwater:GWandcrop1222",
+    "2022-2023": "Groundwater:Gwandcrop2223",
+    "2023-2024": "Groundwater:groundwaterandcrop2324"
+  }
+};
+
+const center = [19.35, 74.25];
+const zoom = 9;
+
+function addBase(map) {
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    maxZoom: 20,
+    attribution: "&copy; OpenStreetMap contributors &copy; CARTO"
+  }).addTo(map);
+}
+
+function createWMS(layerName) {
+  return L.tileLayer.wms(wmsUrl, {
+    layers: layerName,
+    format: "image/png",
+    transparent: true,
+    version: "1.1.1"
+  });
+}
+
+const map1 = L.map("map1").setView(center, zoom);
+const map2 = L.map("map2").setView(center, zoom);
+const map3 = L.map("map3", { attributionControl: false }).setView(center, zoom);
+
+addBase(map1);
+addBase(map2);
+
+let map1Layer;
+let map2Layer;
+let map3Layer;
+
+const yearSelect = document.getElementById("yearSelect");
+const factorSelect = document.getElementById("factorSelect");
+
+function clearLayers() {
+  if (map1Layer) map1.removeLayer(map1Layer);
+  if (map2Layer) map2.removeLayer(map2Layer);
+  if (map3Layer) map3.removeLayer(map3Layer);
+}
+
+function updateDashboard() {
+  clearLayers();
+
+  const year = yearSelect.value;
+  const factor = factorSelect.value;
+
+  if (factor === "analysis") {
+    document.getElementById("map1Title").innerText = "Ground Water Potential Zones";
+    document.getElementById("map2Title").innerText = "Crop Stress Map " + year;
+    document.getElementById("map3Title").innerText = "Cross Analysis of Groundwater and Crops " + year;
+
+    map1Layer = createWMS(layers.aquifer).addTo(map1);
+    map2Layer = createWMS(layers.crop[year]).addTo(map2);
+    map3Layer = createWMS(layers.linked[year]).addTo(map3);
+  }
+
+  if (factor === "cropstress") {
+    document.getElementById("map1Title").innerText = "Crop Stress 2021-2022";
+    document.getElementById("map2Title").innerText = "Crop Stress 2022-2023";
+    document.getElementById("map3Title").innerText = "Crop Stress 2023-2024";
+
+    map1Layer = createWMS(layers.crop["2021-2022"]).addTo(map1);
+    map2Layer = createWMS(layers.crop["2022-2023"]).addTo(map2);
+    map3Layer = createWMS(layers.crop["2023-2024"]).addTo(map3);
+  }
+}
+
+yearSelect.addEventListener("change", updateDashboard);
+factorSelect.addEventListener("change", updateDashboard);
+
+updateDashboard();
+</script>
+
+</body>
+</html>
